@@ -1,10 +1,10 @@
 {
   "id": "xai",
   "name": "xAI",
-  "signupUrl": "https://docs.x.ai/developers/quickstart",
-  "keyUrl": "https://docs.x.ai/developers/quickstart",
+  "signupUrl": "https://docs.grok.com/developers/quickstart",
+  "keyUrl": "https://docs.grok.com/developers/quickstart",
   "sources": [
-    "https://docs.x.ai/developers/quickstart"
+    "https://docs.grok.com/developers/quickstart"
   ],
   "billing": "The xAI quickstart requires API credits. Check your team’s balance, model access and spend limits in the console.",
   "steps": [
@@ -23,7 +23,7 @@
   ],
   "regions": [],
   "verifiedOn": null,
-  "researchedOn": "2026-11-02",
+  "researchedOn": "2026-12-15",
   "portSupport": {
     "ts": false,
     "py": false
@@ -31,6 +31,6 @@
   "console": {
     "url": "https://console.x.ai/",
     "classification": "auth-gated",
-    "documentedSource": "https://docs.x.ai/developers/quickstart"
+    "documentedSource": "https://docs.grok.com/developers/quickstart"
   }
 }
