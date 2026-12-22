@@ -10,6 +10,7 @@ type TocEntry = { id: string; text: string; level: number };
 type DocLanguage = 'php' | 'typescript' | 'python';
 type Page = {
     title: string;
+    note: string;
     html: string;
     toc: TocEntry[];
     prev: { text: string; link: string } | null;
@@ -154,6 +155,9 @@ export default function Show({ page, nav, path, version }: { page: Page; nav: Na
                                 onValueChange={selectLanguage}
                             />
                         </div>
+                    )}
+                    {page.note && content === page && (
+                        <aside className="doc-prose" data-language={language} dangerouslySetInnerHTML={{ __html: page.note }} />
                     )}
                     <article className="doc-prose" data-language={language} dangerouslySetInnerHTML={{ __html: content.html }} />
 
