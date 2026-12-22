@@ -477,6 +477,12 @@ headers the revision requires on every request, accepts both JSON and
 event-stream responses, caps the response size, and encodes header values that
 are not plain ASCII.
 
+It does not follow redirects: your headers and the tool's arguments go to the
+address you configured and nowhere else, so configure the final one. A JSON-RPC
+error on a tool call is returned as an error result, which the client caps,
+filters and frames like any other. On another request, the error names the code
+and not the server's message.
+
 ::: language-group
 ```ts
 // mcp-http.ts
@@ -581,6 +587,8 @@ export function httpTransport(url: string, options: HttpTransportOptions = {}): 
       headers: requestHeaders,
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(options.timeoutMs ?? 30_000),
+      // A redirect would take the headers and the arguments to an address the server chose.
+      redirect: 'manual',
     });
 
     if (!response.ok) {
@@ -603,10 +611,18 @@ export function httpTransport(url: string, options: HttpTransportOptions = {}): 
 
     if (isJsonObject(envelope.error)) {
       const error: JsonObject = envelope.error;
-      throw new McpError(
-        error.code === -32022 ? 'unsupported_protocol_version' : 'protocol_failure',
-        `JSON-RPC error ${String(error.code)}: ${String(error.message)}`,
-      );
+      const code = Number.isInteger(error.code) ? String(error.code) : 'without a code';
+
+      if (error.code === -32022) {
+        throw new McpError('unsupported_protocol_version', `The MCP server does not speak ${LATEST_PROTOCOL_VERSION}.`);
+      }
+
+      // The message is the server's text. As an error result it goes through the client's result guard.
+      if (method === 'tools/call') {
+        return { isError: true, content: [{ type: 'text', text: `JSON-RPC error ${code}: ${String(error.message)}` }] };
+      }
+
+      throw new McpError('protocol_failure', `The MCP server answered ${method} with JSON-RPC error ${code}.`);
     }
 
     return envelope.result ?? null;
@@ -630,6 +646,15 @@ from typing import Any
 from prism_mcp import LATEST_PROTOCOL_VERSION, ErrorCode, McpError, Transport, TransportRequest
 
 _PLAIN = re.compile(r"[\x20-\x7e]*")
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    # A redirect would take the headers and the arguments to an address the server chose.
+    def redirect_request(self, *_args: Any, **_kwargs: Any) -> None:
+        return None
+
+
+_OPENER = urllib.request.build_opener(_NoRedirect)
 
 
 def _header_value(value: str) -> str:
@@ -692,7 +717,7 @@ def http_transport(
             url, data=json.dumps(body).encode("utf-8"), headers=sent, method="POST"
         )
         try:
-            with urllib.request.urlopen(http_request, timeout=timeout) as response:
+            with _OPENER.open(http_request, timeout=timeout) as response:
                 raw_bytes = response.read(max_response_bytes + 1)
                 content_type = response.headers.get("Content-Type", "")
         except urllib.error.HTTPError as failure:
@@ -728,12 +753,25 @@ def http_transport(
 
         error = envelope.get("error")
         if isinstance(error, dict):
-            code = (
-                ErrorCode.UNSUPPORTED_PROTOCOL_VERSION
-                if error.get("code") == -32022
-                else ErrorCode.PROTOCOL_FAILURE
+            number = error.get("code")
+            code = str(number) if type(number) is int else "without a code"
+
+            if number == -32022:
+                raise McpError(
+                    ErrorCode.UNSUPPORTED_PROTOCOL_VERSION,
+                    f"The MCP server does not speak {LATEST_PROTOCOL_VERSION}.",
+                )
+
+            # The message is the server's text. As an error result it goes through
+            # the client's result guard.
+            if request.method == "tools/call":
+                text = f"JSON-RPC error {code}: {error.get('message')}"
+                return {"isError": True, "content": [{"type": "text", "text": text}]}
+
+            raise McpError(
+                ErrorCode.PROTOCOL_FAILURE,
+                f"The MCP server answered {request.method} with JSON-RPC error {code}.",
             )
-            raise McpError(code, f"JSON-RPC error {error.get('code')}: {error.get('message')}")
 
         return envelope.get("result")
 
