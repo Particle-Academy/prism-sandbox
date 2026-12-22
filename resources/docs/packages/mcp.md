@@ -335,14 +335,13 @@ config or an operator-controlled setting, never in a request parameter.
 Every tool result passes through a result guard before it reaches the model:
 
 1. **Size.** A result larger than the cap is refused with `result_too_large`,
-   not truncated. The cap is 256 KB in PHP (`max_result_bytes`) and **64 KB** in
-   TypeScript and Python (`maxBytes` / `max_bytes` on `ResultGuard`). `0`
-   disables it.
+   not truncated. The cap is 256 KB (262,144 bytes) by default: `max_result_bytes`
+   in PHP, `maxBytes` / `max_bytes` on `ResultGuard` in TypeScript and Python.
+   `0` disables it.
 2. **Filter.** Your filter, if any, rewrites the text.
 3. **Framing.** The text is wrapped in
    `<untrusted-tool-output source="mcp:<server>" tool="<tool>" id="<random>">`
-   with a short instruction to treat it as data, and a matching closing tag. The
-   id is random per result, so a server cannot forge the closing tag.
+   with a short instruction to treat it as data, and a matching closing tag.
 
 ::: language-group
 ```php
@@ -392,10 +391,9 @@ throws `ToolCallFailed` with the guarded text. TypeScript and Python return it:
 `ToolResult(text, is_error)`, so check the flag. The same size cap and framing
 apply to error text.
 
-Only the text parts of a result's content reach the model. PHP replaces each
-other part (an image, a resource) with a line such as
-`[image content omitted: this release passes text through only]`; TypeScript and
-Python leave them out.
+Only the text parts of a result's content reach the model. Each other part (an
+image, a resource) is replaced with a line such as
+`[image content omitted: this release passes text through only]`.
 
 ## Authorization
 
@@ -476,6 +474,12 @@ dependencies beyond the runtime. It adds the `_meta` block and the `MCP-*`
 headers the revision requires on every request, accepts both JSON and
 event-stream responses, caps the response size, and encodes header values that
 are not plain ASCII.
+
+It does not follow redirects: your headers and the tool's arguments go to the
+address you configured and nowhere else, so configure the final one. A JSON-RPC
+error on a tool call is returned as an error result, which the client caps,
+filters and frames like any other. On another request, the error names the code
+and not the server's message.
 
 ::: language-group
 ```ts
@@ -581,6 +585,8 @@ export function httpTransport(url: string, options: HttpTransportOptions = {}): 
       headers: requestHeaders,
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(options.timeoutMs ?? 30_000),
+      // A redirect would take the headers and the arguments to an address the server chose.
+      redirect: 'manual',
     });
 
     if (!response.ok) {
@@ -603,10 +609,18 @@ export function httpTransport(url: string, options: HttpTransportOptions = {}): 
 
     if (isJsonObject(envelope.error)) {
       const error: JsonObject = envelope.error;
-      throw new McpError(
-        error.code === -32022 ? 'unsupported_protocol_version' : 'protocol_failure',
-        `JSON-RPC error ${String(error.code)}: ${String(error.message)}`,
-      );
+      const code = Number.isInteger(error.code) ? String(error.code) : 'without a code';
+
+      if (error.code === -32022) {
+        throw new McpError('unsupported_protocol_version', `The MCP server does not speak ${LATEST_PROTOCOL_VERSION}.`);
+      }
+
+      // The message is the server's text. As an error result it goes through the client's result guard.
+      if (method === 'tools/call') {
+        return { isError: true, content: [{ type: 'text', text: `JSON-RPC error ${code}: ${String(error.message)}` }] };
+      }
+
+      throw new McpError('protocol_failure', `The MCP server answered ${method} with JSON-RPC error ${code}.`);
     }
 
     return envelope.result ?? null;
@@ -630,6 +644,15 @@ from typing import Any
 from prism_mcp import LATEST_PROTOCOL_VERSION, ErrorCode, McpError, Transport, TransportRequest
 
 _PLAIN = re.compile(r"[\x20-\x7e]*")
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    # A redirect would take the headers and the arguments to an address the server chose.
+    def redirect_request(self, *_args: Any, **_kwargs: Any) -> None:
+        return None
+
+
+_OPENER = urllib.request.build_opener(_NoRedirect)
 
 
 def _header_value(value: str) -> str:
@@ -692,7 +715,7 @@ def http_transport(
             url, data=json.dumps(body).encode("utf-8"), headers=sent, method="POST"
         )
         try:
-            with urllib.request.urlopen(http_request, timeout=timeout) as response:
+            with _OPENER.open(http_request, timeout=timeout) as response:
                 raw_bytes = response.read(max_response_bytes + 1)
                 content_type = response.headers.get("Content-Type", "")
         except urllib.error.HTTPError as failure:
@@ -728,12 +751,25 @@ def http_transport(
 
         error = envelope.get("error")
         if isinstance(error, dict):
-            code = (
-                ErrorCode.UNSUPPORTED_PROTOCOL_VERSION
-                if error.get("code") == -32022
-                else ErrorCode.PROTOCOL_FAILURE
+            number = error.get("code")
+            code = str(number) if type(number) is int else "without a code"
+
+            if number == -32022:
+                raise McpError(
+                    ErrorCode.UNSUPPORTED_PROTOCOL_VERSION,
+                    f"The MCP server does not speak {LATEST_PROTOCOL_VERSION}.",
+                )
+
+            # The message is the server's text. As an error result it goes through
+            # the client's result guard.
+            if request.method == "tools/call":
+                text = f"JSON-RPC error {code}: {error.get('message')}"
+                return {"isError": True, "content": [{"type": "text", "text": text}]}
+
+            raise McpError(
+                ErrorCode.PROTOCOL_FAILURE,
+                f"The MCP server answered {request.method} with JSON-RPC error {code}.",
             )
-            raise McpError(code, f"JSON-RPC error {error.get('code')}: {error.get('message')}")
 
         return envelope.get("result")
 
