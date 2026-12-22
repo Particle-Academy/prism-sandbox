@@ -35,3 +35,5 @@ $final = Prism::structured()
 // Persist $history before you send the next request.
 $history = $final->steps->last()->messages;
 ```
+
+This note covers whole and structured replies.
