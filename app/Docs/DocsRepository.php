@@ -27,9 +27,9 @@ class DocsRepository
      * Prism release) kept reading the old shape back — which took sitemap.xml
      * and llms.txt down with a 500 when `external` was added to nav entries.
      * Bump this whenever a cached structure changes, or the rendering of one
-     * does (9: package asset download links).
+     * does (10: a page's note).
      */
-    private const SCHEMA = 9;
+    private const SCHEMA = 10;
 
     private ?string $siteFingerprint = null;
 
@@ -244,8 +244,8 @@ class DocsRepository
 
     public function exists(string $path): bool
     {
-        // Port sources are fragments of public guides, not separate pages.
-        if (! $this->validRelativePath($path) || str_starts_with($path, 'ports/')) {
+        // Port sources and notes are fragments of public guides, not separate pages.
+        if (! $this->validRelativePath($path) || str_starts_with($path, 'ports/') || str_starts_with($path, 'notes/')) {
             return false;
         }
 
@@ -258,7 +258,7 @@ class DocsRepository
     }
 
     /**
-     * @return array{title: string, html: string, toc: array<int, array{id: string, text: string, level: int}>, prev: ?array{text: string, link: string}, next: ?array{text: string, link: string}, section: ?string, languages: array<int, string>, defaultLanguage: ?string, variants: array<string, array{html: string, toc: array}>}
+     * @return array{title: string, note: string, html: string, toc: array<int, array{id: string, text: string, level: int}>, prev: ?array{text: string, link: string}, next: ?array{text: string, link: string}, section: ?string, languages: array<int, string>, defaultLanguage: ?string, variants: array<string, array{html: string, toc: array}>}
      */
     public function page(string $path): array
     {
@@ -280,6 +280,8 @@ class DocsRepository
                 array_unique($matches[1] ?? []),
             ));
             $title = $this->titleFor($path, $html);
+            $note = $this->note($path);
+            $note = $note === '' ? '' : $this->rewriteLinks($this->converter()->convert($note)->getContent());
             [$prev, $next, $section] = $this->siblings($path);
 
             $portFile = $this->portFile($path);
@@ -299,7 +301,7 @@ class DocsRepository
             }
             $defaultLanguage = $this->defaultLanguage($path, $languages);
 
-            return compact('title', 'html', 'toc', 'prev', 'next', 'section', 'languages', 'defaultLanguage', 'variants');
+            return compact('title', 'note', 'html', 'toc', 'prev', 'next', 'section', 'languages', 'defaultLanguage', 'variants');
         });
     }
 
@@ -339,7 +341,24 @@ class DocsRepository
             return null;
         }
 
-        return $this->preprocess((string) file_get_contents($this->pageFile($path)));
+        return $this->note($path).$this->preprocess((string) file_get_contents($this->pageFile($path)));
+    }
+
+    /**
+     * What this site adds above a package page for one exact release, as
+     * labelled Markdown, or '' when there is nothing to add. The page itself
+     * stays the release's own words.
+     *
+     * The file is `notes/<installed version>/<page path>.md` in the site's
+     * docs, so another release never picks it up.
+     */
+    protected function note(string $path): string
+    {
+        $file = $this->fileWithinRoot($this->sitePath(), 'notes/'.$this->version().'/'.$path, '.md');
+
+        return $file === '' ? '' : $this->preprocess(
+            "::: info Added after this version was released\n".trim((string) file_get_contents($file))."\n:::\n\n"
+        );
     }
 
     /** How many provider guides the docs carry, counted from the nav rather than written down. */
