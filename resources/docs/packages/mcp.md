@@ -335,14 +335,13 @@ config or an operator-controlled setting, never in a request parameter.
 Every tool result passes through a result guard before it reaches the model:
 
 1. **Size.** A result larger than the cap is refused with `result_too_large`,
-   not truncated. The cap is 256 KB in PHP (`max_result_bytes`) and **64 KB** in
-   TypeScript and Python (`maxBytes` / `max_bytes` on `ResultGuard`). `0`
-   disables it.
+   not truncated. The cap is 256 KB (262,144 bytes) by default: `max_result_bytes`
+   in PHP, `maxBytes` / `max_bytes` on `ResultGuard` in TypeScript and Python.
+   `0` disables it.
 2. **Filter.** Your filter, if any, rewrites the text.
 3. **Framing.** The text is wrapped in
    `<untrusted-tool-output source="mcp:<server>" tool="<tool>" id="<random>">`
-   with a short instruction to treat it as data, and a matching closing tag. The
-   id is random per result, so a server cannot forge the closing tag.
+   with a short instruction to treat it as data, and a matching closing tag.
 
 ::: language-group
 ```php
@@ -392,10 +391,9 @@ throws `ToolCallFailed` with the guarded text. TypeScript and Python return it:
 `ToolResult(text, is_error)`, so check the flag. The same size cap and framing
 apply to error text.
 
-Only the text parts of a result's content reach the model. PHP replaces each
-other part (an image, a resource) with a line such as
-`[image content omitted: this release passes text through only]`; TypeScript and
-Python leave them out.
+Only the text parts of a result's content reach the model. Each other part (an
+image, a resource) is replaced with a line such as
+`[image content omitted: this release passes text through only]`.
 
 ## Authorization
 
