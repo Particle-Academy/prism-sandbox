@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Parity\OverdueCollection;
 use App\Parity\PublicAllowRule;
 use App\Parity\SnapshotBuilder;
 use App\Parity\SnapshotStore;
@@ -279,6 +280,66 @@ class ParityDashboardTest extends TestCase
         $this->get('/parity')->assertOk();
 
         Http::assertNothingSent();
+    }
+
+    public function test_a_view_without_a_snapshot_collects_one_after_the_response(): void
+    {
+        config(['parity.collect_when_overdue' => true]);
+        $this->travelTo(new DateTimeImmutable(self::NOW));
+        $this->fakeSources();
+
+        // This answer still knows nothing; the collection comes after it.
+        $this->get('/parity')->assertInertia(fn (Assert $page) => $page->where('dashboard.collected.state', 'unknown'));
+        $this->get('/parity')->assertInertia(fn (Assert $page) => $page
+            ->where('dashboard.collected.state', 'fresh')
+            ->where('dashboard.parity.feed.state', 'ok'));
+    }
+
+    public function test_views_start_at_most_one_collection_an_hour(): void
+    {
+        config(['parity.collect_when_overdue' => true]);
+        $this->travelTo(new DateTimeImmutable(self::NOW));
+        Http::fake(['*' => Http::response('down', 503)]);
+
+        $this->get('/parity');
+        $first = count(Http::recorded());
+        $this->assertGreaterThan(0, $first);
+
+        $this->get('/parity');
+        $this->get('/parity');
+        $this->assertCount($first, Http::recorded());
+
+        $this->travel(OverdueCollection::MIN_INTERVAL_MINUTES + 1)->minutes();
+        $this->get('/parity');
+        $this->assertGreaterThan($first, count(Http::recorded()));
+    }
+
+    public function test_only_an_overdue_snapshot_is_collected_again(): void
+    {
+        $this->fakeSources();
+        $this->collect();
+        config(['parity.collect_when_overdue' => true]);
+        $sent = count(Http::recorded());
+
+        $this->travel(OverdueCollection::MAX_AGE_MINUTES)->minutes();
+        $this->get('/parity')->assertOk();
+        $this->assertCount($sent, Http::recorded());
+
+        $this->travel(1)->minutes();
+        $this->get('/parity')->assertOk();
+        $this->assertGreaterThan($sent, count(Http::recorded()));
+    }
+
+    public function test_the_snapshot_survives_the_loss_of_its_file(): void
+    {
+        $this->app->instance(SnapshotStore::class, new SnapshotStore($this->snapshotPath, cache()->store()));
+        $this->fakeSources();
+        $this->collect();
+        unlink($this->snapshotPath);
+
+        $this->get('/parity')->assertInertia(fn (Assert $page) => $page
+            ->where('dashboard.collected.state', 'fresh')
+            ->where('dashboard.parity.feed.state', 'ok'));
     }
 
     public function test_the_page_has_its_own_head_and_is_in_the_sitemap(): void

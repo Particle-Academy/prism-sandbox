@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace App\Parity;
 
+use Illuminate\Contracts\Cache\Repository;
+
 /**
- * Where the snapshot lives between collections: one JSON file on local disk.
+ * Where the snapshot lives between collections: one JSON file on local disk,
+ * and a copy in the cache. A deployment can replace the disk; the copy is what
+ * the page then shows until the next collection.
  *
  * A file rather than a table, on purpose. This app shares its database with
  * another, and a dashboard cache is not worth a migration against it.
@@ -19,23 +23,29 @@ namespace App\Parity;
 final class SnapshotStore
 {
     /** Section paths inside a snapshot that are carried forward independently. */
-    private const SECTIONS = [['parity'], ['providers'], ['drift'], ['protocols', 'mcp'], ['protocols', 'acp'], ['upstream'], ['upstream_prs']];
+    public const SECTIONS = [['parity'], ['providers'], ['drift'], ['protocols', 'mcp'], ['protocols', 'acp'], ['upstream'], ['upstream_prs']];
 
-    public function __construct(private readonly string $path) {}
+    private const CACHE_KEY = 'parity-dashboard';
+
+    public function __construct(private readonly string $path, private readonly ?Repository $copy = null) {}
 
     public static function default(): self
     {
-        return new self(storage_path('app/parity-dashboard.json'));
+        return new self(storage_path('app/parity-dashboard.json'), cache()->store());
     }
 
     /** @return array<string, mixed>|null */
     public function read(): ?array
     {
-        if (! is_file($this->path)) {
-            return null;
-        }
+        $file = is_file($this->path) ? (string) file_get_contents($this->path) : '';
 
-        $json = json_decode((string) file_get_contents($this->path), true);
+        return $this->decode($file) ?? $this->decode((string) $this->copy?->get(self::CACHE_KEY, ''));
+    }
+
+    /** @return array<string, mixed>|null */
+    private function decode(string $text): ?array
+    {
+        $json = json_decode($text, true);
 
         return is_array($json) && ($json['schema'] ?? null) === SnapshotBuilder::SCHEMA ? $json : null;
     }
@@ -68,8 +78,10 @@ final class SnapshotStore
             mkdir($directory, 0775, true);
         }
         $temporary = $this->path.'.'.bin2hex(random_bytes(4)).'.tmp';
-        file_put_contents($temporary, json_encode($snapshot, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
+        $text = json_encode($snapshot, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+        file_put_contents($temporary, $text);
         rename($temporary, $this->path);
+        $this->copy?->forever(self::CACHE_KEY, $text);
 
         return $snapshot;
     }

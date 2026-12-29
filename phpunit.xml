@@ -23,6 +23,7 @@
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="BROADCAST_CONNECTION" value="null"/>
         <env name="CACHE_STORE" value="array"/>
+        <env name="PARITY_COLLECT_WHEN_OVERDUE" value="false"/>
         <!-- FORCED. Genie gives every process in its workspace DB_CONNECTION=pgsql and the workspace's own database,
              and an unforced <env> loses to a variable already set: the suite then ran RefreshDatabase against the
              workspace's real database (2026-10-25, the same failure prism-labs hit on 2026-10-23). <server> as well

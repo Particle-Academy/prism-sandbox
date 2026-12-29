@@ -4,6 +4,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Collect again when the schedule did not
+    |--------------------------------------------------------------------------
+    |
+    | A view of /parity with a missing, old or incomplete snapshot starts one
+    | collection after its response, at most once an hour. Off in the tests.
+    |
+    */
+
+    'collect_when_overdue' => (bool) env('PARITY_COLLECT_WHEN_OVERDUE', true),
+
+    /*
+    |--------------------------------------------------------------------------
     | Upstream (prism-php/prism) for the public parity dashboard
     |--------------------------------------------------------------------------
     |
