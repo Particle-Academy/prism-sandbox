@@ -1573,16 +1573,16 @@
         },
         {
             "name": "league/commonmark",
-            "version": "2.12.0",
+            "version": "2.12.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/thephpleague/commonmark.git",
-                "reference": "10aa7e58cf977bd51c3207d9b2535681b1d3d0c6"
+                "reference": "1cefa9bbe9a6776f00e7bfdd850ebbac6c8b6ab9"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/thephpleague/commonmark/zipball/10aa7e58cf977bd51c3207d9b2535681b1d3d0c6",
-                "reference": "10aa7e58cf977bd51c3207d9b2535681b1d3d0c6",
+                "url": "https://api.github.com/repos/thephpleague/commonmark/zipball/1cefa9bbe9a6776f00e7bfdd850ebbac6c8b6ab9",
+                "reference": "1cefa9bbe9a6776f00e7bfdd850ebbac6c8b6ab9",
                 "shasum": ""
             },
             "require": {
@@ -1672,8 +1672,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-28T10:47:56+00:00",
-            "published-time": "2026-12-28T11:09:07+00:00"
+            "time": "2026-12-29T05:16:52+00:00",
+            "published-time": "2026-12-29T05:23:37+00:00"
         },
         {
             "name": "league/config",
@@ -2792,16 +2792,16 @@
         },
         {
             "name": "particle-academy/prism",
-            "version": "v0.156.2",
+            "version": "v0.156.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Particle-Academy/prism.git",
-                "reference": "398467e281cf286047c1b1ae71fe53878235bc96"
+                "reference": "77bf9dc0ed18c9fe4e221921a6902c0daaa45ef2"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Particle-Academy/prism/zipball/398467e281cf286047c1b1ae71fe53878235bc96",
-                "reference": "398467e281cf286047c1b1ae71fe53878235bc96",
+                "url": "https://api.github.com/repos/Particle-Academy/prism/zipball/77bf9dc0ed18c9fe4e221921a6902c0daaa45ef2",
+                "reference": "77bf9dc0ed18c9fe4e221921a6902c0daaa45ef2",
                 "shasum": ""
             },
             "require": {
@@ -2818,7 +2818,8 @@
                 "symfony/polyfill-php83": "^1.32"
             },
             "conflict": {
-                "guzzlehttp/guzzle": "<7.19.1 || >=8.0 <8.8.1"
+                "guzzlehttp/guzzle": "<7.19.1 || >=8.0 <8.8.1",
+                "particle-academy/prism-harness": "<0.26.12"
             },
             "replace": {
                 "prism-php/prism": "self.version"
@@ -2871,7 +2872,7 @@
             "description": "A powerful Laravel package for integrating Large Language Models (LLMs) into your applications. Actively maintained fork of prism-php/prism.",
             "support": {
                 "issues": "https://github.com/Particle-Academy/prism/issues",
-                "source": "https://github.com/Particle-Academy/prism/tree/v0.156.2"
+                "source": "https://github.com/Particle-Academy/prism/tree/v0.156.3"
             },
             "funding": [
                 {
@@ -2879,8 +2880,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-19T00:45:39+00:00",
-            "published-time": "2026-12-19T01:47:08+00:00"
+            "time": "2026-12-28T19:41:51+00:00",
+            "published-time": "2026-12-28T20:29:43+00:00"
         },
         {
             "name": "phpoption/phpoption",
