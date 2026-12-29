@@ -24,8 +24,10 @@ class SeoServiceProvider extends ServiceProvider
 {
     private const REPOSITORY = 'https://github.com/Particle-Academy/prism';
 
-    public function boot(FancySeo $seo, DocsRepository $docs): void
+    public function boot(FancySeo $seo): void
     {
+        // Asked for at each use, so nothing here keeps the docs of an earlier moment.
+        $docs = fn (): DocsRepository => $this->app->make(DocsRepository::class);
         $base = $seo->baseUrl();
         $intro = 'getting-started/introduction';
 
@@ -43,8 +45,8 @@ class SeoServiceProvider extends ServiceProvider
 
         // /docs renders the introduction, so it names that page as canonical
         // instead of competing with it as a duplicate.
-        $seo->route('docs.index', fn (): array => $this->docsPage($docs, $intro, $base));
-        $seo->route('docs.show', fn (array $params): array => $this->docsPage($docs, (string) ($params['path'] ?? ''), $base));
+        $seo->route('docs.index', fn (): array => $this->docsPage($docs(), $intro, $base));
+        $seo->route('docs.show', fn (array $params): array => $this->docsPage($docs(), (string) ($params['path'] ?? ''), $base));
 
         $seo->route('providers.setup.index', fn (): array => [
             'title' => 'Provider setup — Prism',
@@ -95,7 +97,7 @@ class SeoServiceProvider extends ServiceProvider
         $seo->sitemap(function (SitemapBuilder $map) use ($docs): void {
             $map->add('/', '1.0', 'weekly');
 
-            foreach ($docs->pages() as $page) {
+            foreach ($docs()->pages() as $page) {
                 $map->add('/docs'.$page['link'], '0.8', 'weekly');
             }
 
@@ -120,13 +122,13 @@ class SeoServiceProvider extends ServiceProvider
             }
         });
 
-        $seo->llms(fn (): string => $this->llms($docs, $base));
+        $seo->llms(fn (): string => $this->llms($docs(), $base));
 
         // /docs/<page>.md: the page as Markdown, through the HTML route's guard.
         $seo->markdownUsing(function (string $path) use ($docs): ?string {
             $path = ltrim($path, '/');
 
-            return str_starts_with($path, 'docs/') ? $docs->markdown(substr($path, 5)) : null;
+            return str_starts_with($path, 'docs/') ? $docs()->markdown(substr($path, 5)) : null;
         });
     }
 
