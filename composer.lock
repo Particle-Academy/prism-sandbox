@@ -2792,16 +2792,16 @@
         },
         {
             "name": "particle-academy/prism",
-            "version": "v0.156.4",
+            "version": "v0.157.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Particle-Academy/prism.git",
-                "reference": "d33e53b58cbdf94e880445ea29dbc7cf3c08f94b"
+                "reference": "32e8f545d464e4c99883f8c3aaf003fffe38bb69"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Particle-Academy/prism/zipball/d33e53b58cbdf94e880445ea29dbc7cf3c08f94b",
-                "reference": "d33e53b58cbdf94e880445ea29dbc7cf3c08f94b",
+                "url": "https://api.github.com/repos/Particle-Academy/prism/zipball/32e8f545d464e4c99883f8c3aaf003fffe38bb69",
+                "reference": "32e8f545d464e4c99883f8c3aaf003fffe38bb69",
                 "shasum": ""
             },
             "require": {
@@ -2819,7 +2819,10 @@
             },
             "conflict": {
                 "guzzlehttp/guzzle": "<7.19.1 || >=8.0 <8.8.1",
-                "particle-academy/prism-harness": "<0.26.12"
+                "particle-academy/prism-browser": "<0.5.0",
+                "particle-academy/prism-harness": "<0.26.12",
+                "particle-academy/prism-human-plus": "<0.7.0",
+                "particle-academy/prism-mcp": "<0.4.0"
             },
             "replace": {
                 "prism-php/prism": "self.version"
@@ -2837,7 +2840,7 @@
                 "rector/rector": "2.3.3"
             },
             "suggest": {
-                "ext-curl": "Required by Media::fetchPublicUrlContent(), which refuses to fetch without it (libcurl 7.34.0 or later with SSL on Guzzle 8, 7.21.2 or later on Guzzle 7).",
+                "ext-curl": "Required by Media::fetchPublicUrlContent(), which refuses to fetch without it (libcurl 7.59.0 or later, with SSL on Guzzle 8).",
                 "laravel/mcp": "Required to expose Prism tools through a Laravel MCP server (LaravelMcpTool)."
             },
             "type": "library",
@@ -2865,14 +2868,15 @@
             ],
             "authors": [
                 {
-                    "name": "TJ Miller",
-                    "email": "hello@echolabs.dev"
+                    "name": "TJ Miller"
                 }
             ],
             "description": "A powerful Laravel package for integrating Large Language Models (LLMs) into your applications. Actively maintained fork of prism-php/prism.",
             "support": {
+                "docs": "https://ai.particle.academy/docs",
                 "issues": "https://github.com/Particle-Academy/prism/issues",
-                "source": "https://github.com/Particle-Academy/prism/tree/v0.156.4"
+                "security": "https://github.com/Particle-Academy/prism/security/advisories/new",
+                "source": "https://github.com/Particle-Academy/prism"
             },
             "funding": [
                 {
@@ -2880,8 +2884,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-29T10:00:47+00:00",
-            "published-time": "2026-12-29T18:29:08+00:00"
+            "time": "2026-12-30T01:40:49+00:00",
+            "published-time": "2026-12-30T02:23:53+00:00"
         },
         {
             "name": "phpoption/phpoption",
