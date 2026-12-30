@@ -411,6 +411,17 @@ class SiteDocsTest extends TestCase
         $this->get('/docs/nope/never')->assertNotFound();
     }
 
+    /**
+     * The version a page names is what a reader checks before installing, so it
+     * has to match the package's own Composer requirement.
+     */
+    public function test_package_pages_name_the_prism_version_they_require(): void
+    {
+        foreach (['harness' => '0.157 or newer', 'mcp' => '0.157 or newer', 'browser' => '0.157+'] as $page => $version) {
+            $this->get("/docs/packages/{$page}.md")->assertOk()->assertSee("`particle-academy/prism` {$version}", false);
+        }
+    }
+
     private function siteKeyFor(DocsRepository $docs, string $suffix): string
     {
         return (fn (): string => $this->siteCacheKey($suffix))->call($docs);
