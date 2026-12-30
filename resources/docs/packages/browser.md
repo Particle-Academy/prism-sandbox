@@ -30,7 +30,7 @@ The three packages do not have the same scope:
 | Page capture (screenshots of your own pages) | yes | — | — |
 
 The PHP package requires PHP 8.2+, Laravel 12.69+ or 13.30+ and
-`particle-academy/prism` 0.114+. TypeScript requires Node.js 22+; Python 3.10+.
+`particle-academy/prism` 0.157+. TypeScript requires Node.js 22+; Python 3.10+.
 
 ## PHP: run the sidecar
 
