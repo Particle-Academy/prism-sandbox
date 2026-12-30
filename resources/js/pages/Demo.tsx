@@ -1,4 +1,4 @@
-import { ContentRenderer } from '@particle-academy/react-fancy';
+import { CHAT_CONTENT_POLICY, ContentRenderer } from '@particle-academy/react-fancy';
 import { useState } from 'react';
 import { KineticFooter, KineticNav } from '../components/kinetic';
 
@@ -103,8 +103,8 @@ export default function Demo({ version, model, configured }: { version: string; 
                     <section className="k-card mt-8 p-6 sm:p-8">
                         {/* Sanitised by default, and it must stay that way: this is
                             model output rendered on a public page, and a model can
-                            be talked into emitting markup. */}
-                        <ContentRenderer value={result.text} format="markdown" className="leading-7 text-[var(--k-ink)]" />
+                            be talked into emitting markup. A picture is shown as a link. */}
+                        <ContentRenderer value={result.text} format="markdown" sanitize={CHAT_CONTENT_POLICY} className="leading-7 text-[var(--k-ink)]" />
                         <p className="k-mono mt-6 text-sm" style={{ color: 'var(--k-ink-3)' }}>
                             {result.model} · {result.tokens.prompt ?? '—'} prompt + {result.tokens.completion ?? '—'} completion tokens
                         </p>
