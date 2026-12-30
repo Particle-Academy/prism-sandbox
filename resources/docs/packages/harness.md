@@ -35,7 +35,7 @@ Runtime requirements:
 
 | Package | Requires |
 | --- | --- |
-| `particle-academy/prism-harness` | PHP 8.2+, Laravel `^12.69` or `^13.30`, `particle-academy/prism` 0.135 or newer |
+| `particle-academy/prism-harness` | PHP 8.2+, Laravel `^12.69` or `^13.30`, `particle-academy/prism` 0.157 or newer |
 | `@particle-academy/prism-harness` | Node.js 22+, no runtime dependencies |
 | `prism-ai-harness` | Python 3.10+, no runtime dependencies |
 

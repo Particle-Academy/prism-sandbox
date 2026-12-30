@@ -74,8 +74,8 @@ pip install prism-ai-mcp
 ```
 :::
 
-The PHP package requires PHP 8.2+, Laravel 12.61+ or 13.12+, and
-`particle-academy/prism` 0.114 or newer. TypeScript and Python configure the
+The PHP package requires PHP 8.2+, Laravel 12.69+ or 13.30+, and
+`particle-academy/prism` 0.157 or newer. TypeScript and Python configure the
 client and transport directly and do not require Laravel. The Python client is
 asynchronous: `list_tools()` and `call_tool()` are awaited.
 
